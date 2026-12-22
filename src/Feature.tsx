@@ -62,12 +62,13 @@ export function Feature({ room, config }: Props) {
   const phase = usePhase<Stage>(room, "pick:phase", "setup");
   const cfg = usePickConfig(room);
   const peerIds = roster.present.length ? roster.present : room ? [room.peerId] : [];
-  // The seed's quorum: prefer the player list frozen at Draw time (see
-  // `lockPlayers` above) so a peer joining mid-round can't block the
-  // already-locked round's quorum forever; fall back to the live roster
-  // before a draw has happened.
-  const rngPeerIds =
-    cfg.playersSnapshot && cfg.playersSnapshot.length > 0 ? cfg.playersSnapshot : peerIds;
+  // The seed's quorum. During the reveal it is the list frozen at Draw or
+  // Reroll (see `lockPlayers` above), so a peer joining mid-round can't block
+  // that round. In setup it is the live roster: a draw waits for every listed
+  // peer, so waiting on an old list would leave Draw disabled once someone on
+  // it had left.
+  const locked = phase.phase === "reveal" ? cfg.playersSnapshot : null;
+  const rngPeerIds = locked && locked.length > 0 ? locked : peerIds;
   const rng = useFairRng(room, "pick:rng", { peerIds: rngPeerIds, minContributors: 1 });
   const { burst } = useConfetti();
 
@@ -209,11 +210,21 @@ export function Feature({ room, config }: Props) {
       ← Change mode / players
     </button>
   );
+  // A reroll re-reads who is here, so Santa's 3-player minimum applies again.
+  const rerollTooFew = cfg.mode === "santa" && present.length < 3;
   const reroll = (
     <button
       type="button"
       className="pk-reroll"
-      onClick={() => rng.rerollRound()}
+      disabled={rerollTooFew}
+      onClick={() =>
+        // The new round waits for every listed phone, so re-freeze the list to
+        // who is here now, in the same transaction as the reroll.
+        room.doc.transact(() => {
+          cfg.lockPlayers(present);
+          rng.rerollRound();
+        })
+      }
       title="Restart the draw for the whole room — everyone blind-commits fresh randomness again"
     >
       🔁 Reroll
@@ -229,8 +240,8 @@ export function Feature({ room, config }: Props) {
         <ConfettiLayer />
         <h1 className="pk-title">Gathering the fair seed…</h1>
         <p className="pk-status">
-          Waiting for every phone in the room ({rng.contributors}/{rngPeerIds.length}) to commit
-          and reveal a pinch of randomness.
+          Waiting for every phone in the room ({rng.contributors}/{rngPeerIds.length}) to commit and
+          reveal a pinch of randomness.
         </p>
         {back}
       </div>
@@ -327,6 +338,7 @@ export function Feature({ room, config }: Props) {
       {header}
       <div className="pk-results">{body}</div>
       <div className="pk-controls">
+        {rerollTooFew && <p className="pk-warn">Secret Santa needs at least 3 players.</p>}
         {reroll}
         {back}
       </div>
