@@ -47,7 +47,9 @@ invite) or opens the same link. Type a name, and you're in.
    present has committed _and_ revealed, the seed locks and hitting **Draw**
    shows the result — _identical on every screen_.
 4. **Reroll** any time to restart the draw for the whole room with a fresh
-   blind round — not a private do-over of just your own contribution.
+   blind round over whoever is there now — not a private do-over of just your
+   own contribution. (A phone that has just left stays listed for about 15
+   seconds; if a draw is stuck waiting for it, go back and Draw again.)
 
 ## Why it's fair
 
@@ -63,20 +65,19 @@ It uses the same **commit-reveal** trust-minimization as
 - Only once **every phone currently in the room** has committed does anyone
   reveal their raw salt. A phone that hasn't committed yet can't peek at
   others' salts first and steer its own contribution to bias the result.
-- Each revealed salt is verified against its earlier commitment
-  (`verifyReveal`) before it's allowed to count; a reveal that doesn't match
-  is silently dropped rather than combined.
-- The shared seed is the **XOR-combine of all verified salts**
-  (`combineSalts`). Because every salt was committed before any were
-  revealed, nobody — including a phone that waits to reveal last — can choose
-  a salt to steer the combined seed toward an outcome they want.
+- Each revealed salt is checked against its earlier commitment before it's
+  allowed to count.
+- The shared seed is a **SHA-256 hash over all the verified salts**, the room,
+  the reroll count and the player list. Because every salt was committed before
+  any were revealed, nobody — including a phone that waits to reveal last — can
+  choose a salt to steer the seed toward an outcome they want.
 - Every phone then runs the **same deterministic algorithm** (a seeded
   Fisher-Yates shuffle, mulberry32) on the same seed, so all phones compute the
   _same_ teams / order / pairing without trusting each other or any coordinator.
-- **Reroll** starts a brand-new blind round for the whole room (fresh
-  commitments required from everyone) rather than letting one phone swap out
-  just its own already-revealed salt — so nobody can spam-reroll while
-  watching their own screen for a result they like.
+- **Reroll** starts a brand-new blind round for the whole room, over the players
+  present at that moment (fresh commitments required from everyone), rather than
+  letting one phone swap out just its own already-revealed salt. Any player can
+  press it.
 
 For Secret Santa specifically, the pairing is a **derangement** — a permutation
 with no fixed points — constructed as a single cycle over the seeded shuffle, so
