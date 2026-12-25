@@ -103,9 +103,9 @@ export function Feature({ room, config }: Props) {
         <ConfettiLayer />
         <h1 className="pk-title">🎲 mesh-picker</h1>
         <p className="pk-tagline">
-          The draw the whole group trusts. Everyone opens this page; each phone throws in a pinch of
-          randomness; the result is derived from the shared seed — identical on every screen, with
-          no single phone secretly picking the winner.
+          The draw the whole group trusts. Everyone joins through Invite; each phone throws in a
+          pinch of randomness; the result is derived from the shared seed — identical on every
+          screen, with no single phone secretly picking the winner.
         </p>
 
         {!name.trim() && (
